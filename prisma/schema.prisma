@@ -9,17 +9,22 @@ datasource db {
 }
 
 model Landlord {
-  id         String     @id @default(cuid())
-  authId     String     @unique // Clerk user id
-  name       String
-  email      String
-  phone      String     @default("")
-  role       String     @default("admin") // "super_admin" or "admin"
-  createdAt  DateTime   @default(now())
-  properties Property[]
-  vendors    Vendor[]
-  feedback   Feedback[]
-  vacancies  Vacancy[]
+  id           String     @id @default(cuid())
+  authId       String     @unique // Clerk user id
+  name         String
+  email        String
+  phone        String     @default("")
+  role         String     @default("admin") // "super_admin" or "admin"
+  // New-ticket alerts (Settings page). Null contact = use the account phone / email above.
+  alertBySms   Boolean    @default(false)
+  alertByEmail Boolean    @default(true)
+  alertPhone   String?
+  alertEmail   String?
+  createdAt    DateTime   @default(now())
+  properties   Property[]
+  vendors      Vendor[]
+  feedback     Feedback[]
+  vacancies    Vacancy[]
 }
 
 model Property {

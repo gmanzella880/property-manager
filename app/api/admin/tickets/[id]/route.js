@@ -66,8 +66,21 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
-  await prisma.ticket.delete({ where: { id } });
+
+  // Managers can only delete tickets at their own properties; super admins, any
+  const ticket = await prisma.ticket.findFirst({
+    where: landlord.role === "super_admin" ? { id } : { id, unit: { property: { landlordId: landlord.id } } },
+    select: { id: true },
+  });
+  if (!ticket) return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+
+  // Updates go first because the database refuses to delete a ticket that still has
+  // any. Attached documents are kept and just stop pointing at the ticket.
+  await prisma.$transaction([
+    prisma.ticketUpdate.deleteMany({ where: { ticketId: id } }),
+    prisma.ticket.delete({ where: { id } }),
+  ]);
   return NextResponse.json({ success: true });
 }

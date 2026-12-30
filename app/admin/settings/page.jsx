@@ -1,5 +1,7 @@
 import prisma from "@/lib/prisma";
 import { requireLandlord, getSelectedPropertyId } from "@/lib/landlord";
+import { alertChannels } from "@/lib/ticket-alerts";
+import TicketAlerts from "./ticket-alerts";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,16 @@ export default async function Settings() {
         <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
         <p className="text-sm text-gray-500 mt-1">Property names and addresses are edited under Users.</p>
       </div>
+
+      <TicketAlerts
+        initial={{
+          alertBySms: landlord.alertBySms,
+          alertByEmail: landlord.alertByEmail,
+          alertPhone: landlord.alertPhone || landlord.phone || "",
+          alertEmail: landlord.alertEmail || landlord.email || "",
+        }}
+        channels={alertChannels()}
+      />
 
       {feedUrl && (
         <div className="max-w-2xl bg-white rounded-xl border border-gray-200 p-6">

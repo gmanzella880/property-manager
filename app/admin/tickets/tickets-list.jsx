@@ -26,7 +26,8 @@ export default function TicketsList({ tickets }) {
 
   async function handleDelete(ticketId, category) {
     if (!confirm(`Delete ticket "${category}"? This cannot be undone.`)) return;
-    await fetch(`/api/admin/tickets/${ticketId}`, { method: "DELETE" });
+    const res = await fetch(`/api/admin/tickets/${ticketId}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) alert("Could not delete the ticket. Please try again.");
     router.refresh();
   }
 
@@ -124,7 +125,7 @@ export default function TicketsList({ tickets }) {
                       <Link href={`/admin/tickets/${ticket.id}`} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-[#1e3a5f]">
                         <Pencil className="w-3.5 h-3.5" />
                       </Link>
-                      <button onClick={() => handleDelete(ticket.id, ticket.category)} className="p-1.5 rounded-lg hover:bg-red-50 text-gray-500 hover:text-red-600 cursor-pointer">
+                      <button onClick={() => handleDelete(ticket.id, ticket.category)} aria-label="Delete ticket" className="p-1.5 rounded-lg hover:bg-red-50 text-gray-500 hover:text-red-600 cursor-pointer">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>

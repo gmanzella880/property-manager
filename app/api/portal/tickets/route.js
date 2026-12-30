@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import prisma from "@/lib/prisma";
 import { tenantForRequest } from "@/lib/tenant";
+import { alertNewTicket } from "@/lib/ticket-alerts";
 
 export async function POST(request) {
   const tenant = await tenantForRequest();
@@ -16,6 +17,9 @@ export async function POST(request) {
   const ticket = await prisma.ticket.create({
     data: { tenantId, unitId, category, description, priority },
   });
+
+  // Runs once the tenant has their answer, so a slow mail server can't hold them up
+  after(() => alertNewTicket(ticket.id));
 
   return NextResponse.json(ticket, { status: 201 });
 }

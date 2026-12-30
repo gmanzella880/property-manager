@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { User, Clock, Send, HardHat } from "lucide-react";
+import { User, Clock, Send, HardHat, Trash2 } from "lucide-react";
 
 const statusOptions = ["open", "in-progress", "closed"];
 const priorityOptions = ["low", "medium", "high", "urgent"];
@@ -27,6 +27,7 @@ export default function TicketDetail({ ticket, vendors }) {
   const [vendorId, setVendorId] = useState(ticket.vendorId || "");
   const [newMessage, setNewMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   async function updateTicket(updates) {
     setSaving(true);
@@ -36,6 +37,19 @@ export default function TicketDetail({ ticket, vendors }) {
       body: JSON.stringify(updates),
     });
     setSaving(false);
+    router.refresh();
+  }
+
+  async function deleteTicket() {
+    if (!confirm(`Delete ticket "${ticket.category}"? This cannot be undone.`)) return;
+    setDeleting(true);
+    const res = await fetch(`/api/admin/tickets/${ticket.id}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      setDeleting(false);
+      alert("Could not delete the ticket. Please try again.");
+      return;
+    }
+    router.push("/admin/tickets");
     router.refresh();
   }
 
@@ -178,6 +192,14 @@ export default function TicketDetail({ ticket, vendors }) {
             ))}
           </select>
         </div>
+
+        <button
+          onClick={deleteTicket}
+          disabled={deleting}
+          className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-red-200 bg-white text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+        >
+          <Trash2 className="w-3.5 h-3.5" /> {deleting ? "Deleting..." : "Delete ticket"}
+        </button>
       </div>
     </div>
   );
