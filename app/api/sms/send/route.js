@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { requireLandlord, canManage, unitWhere, getSelectedPropertyId } from "@/lib/landlord";
 import twilioClient from "@/lib/twilio";
 
 export async function POST(request) {
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const body = await request.json();
   const { tenantId, message, broadcast } = body;
 
@@ -16,8 +18,9 @@ export async function POST(request) {
   }
 
   if (broadcast) {
-    // Send to all tenants
-    const tenants = await prisma.tenant.findMany({ select: { id: true, phone: true, name: true } });
+    // Send to every tenant at the selected property, the same ones the Messages page lists
+    const propertyId = await getSelectedPropertyId(landlord);
+    const tenants = await prisma.tenant.findMany({ where: { unit: unitWhere(propertyId) }, select: { id: true, phone: true, name: true } });
     const results = [];
 
     for (const tenant of tenants) {
@@ -42,6 +45,10 @@ export async function POST(request) {
   // Send to single tenant
   if (!tenantId) {
     return NextResponse.json({ error: "Tenant ID is required" }, { status: 400 });
+  }
+
+  if (!(await canManage(landlord, "tenant", tenantId))) {
+    return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
   }
 
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { phone: true } });

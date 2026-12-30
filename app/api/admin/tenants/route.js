@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { requireLandlord } from "@/lib/landlord";
+import { requireLandlord, canManage, managedWhere } from "@/lib/landlord";
 import { inviteTenant } from "@/lib/invite";
 
 function generateSlug(name) {
@@ -13,8 +13,9 @@ function generateSlug(name) {
 }
 
 export async function GET() {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const tenants = await prisma.tenant.findMany({
+    where: managedWhere(landlord, "tenant"),
     include: {
       unit: { include: { property: true } },
     },
@@ -24,12 +25,16 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const body = await request.json();
   const { name, email, phone, unitId, leaseStart, leaseEnd } = body;
 
   if (!name || !email || !phone || !unitId || !leaseStart || !leaseEnd) {
     return NextResponse.json({ error: "All fields are required" }, { status: 400 });
+  }
+
+  if (unitId && !(await canManage(landlord, "unit", unitId))) {
+    return NextResponse.json({ error: "Unit not found" }, { status: 404 });
   }
 
   // Check if unit already has a tenant

@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { requireLandlord } from "@/lib/landlord";
+import { requireLandlord, managedWhere } from "@/lib/landlord";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -9,15 +9,16 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  const ticket = await prisma.ticket.findUnique({ where: { id }, select: { category: true } });
+  const landlord = await requireLandlord();
+  const ticket = await prisma.ticket.findFirst({ where: { id, ...managedWhere(landlord, "ticket") }, select: { category: true } });
   return { title: ticket ? `${ticket.category} Ticket — PropertyBase` : "Ticket Not Found" };
 }
 
 export default async function TicketDetailPage({ params }) {
-  await requireLandlord();
+  const landlord = await requireLandlord();
   const { id } = await params;
-  const ticket = await prisma.ticket.findUnique({
-    where: { id },
+  const ticket = await prisma.ticket.findFirst({
+    where: { id, ...managedWhere(landlord, "ticket") },
     include: {
       tenant: { select: { id: true, name: true, phone: true } },
       unit: { select: { unitNumber: true } },
@@ -29,7 +30,14 @@ export default async function TicketDetailPage({ params }) {
 
   if (!ticket) notFound();
 
-  const vendors = await prisma.vendor.findMany({ orderBy: { name: "asc" } });
+  // A manager's own vendors, plus whoever is already assigned so the current choice still
+  // shows. (Super admins get every vendor; Prisma ignores an empty filter inside OR.)
+  const vendors = await prisma.vendor.findMany({
+    where: landlord.role === "super_admin"
+      ? {}
+      : { OR: [managedWhere(landlord, "vendor"), { id: ticket.vendorId ?? "" }] },
+    orderBy: { name: "asc" },
+  });
 
   return (
     <div>

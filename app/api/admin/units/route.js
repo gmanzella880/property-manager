@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { requireLandlord, getSelectedPropertyId } from "@/lib/landlord";
+import { requireLandlord, getSelectedPropertyId, unitWhere } from "@/lib/landlord";
 import { unitDetailsFrom } from "@/lib/unit-details";
 
 export async function GET() {
@@ -8,7 +8,7 @@ export async function GET() {
   const propertyId = await getSelectedPropertyId(landlord);
 
   const units = await prisma.unit.findMany({
-    where: propertyId ? { propertyId } : {},
+    where: unitWhere(propertyId),
     include: {
       property: true,
       tenant: { select: { id: true, name: true, slug: true } },

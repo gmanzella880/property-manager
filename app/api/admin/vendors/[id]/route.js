@@ -1,18 +1,23 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { requireLandlord } from "@/lib/landlord";
+import { requireLandlord, canManage, managedWhere } from "@/lib/landlord";
 
 export async function GET(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "vendor", id))) {
+    return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+  }
   const vendor = await prisma.vendor.findUnique({
     where: { id },
     include: {
       tickets: {
+        where: managedWhere(landlord, "ticket"),
         include: { unit: { select: { unitNumber: true } } },
         orderBy: { createdAt: "desc" },
       },
       expenses: {
+        where: managedWhere(landlord, "expense"),
         include: { unit: { select: { unitNumber: true } } },
         orderBy: { createdAt: "desc" },
       },
@@ -26,8 +31,11 @@ export async function GET(request, { params }) {
 }
 
 export async function PUT(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "vendor", id))) {
+    return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+  }
   const body = await request.json();
 
   const data = {};
@@ -45,8 +53,11 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "vendor", id))) {
+    return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+  }
   await prisma.vendor.delete({ where: { id } });
   return NextResponse.json({ success: true });
 }

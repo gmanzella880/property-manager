@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { requireLandlord } from "@/lib/landlord";
+import { requireLandlord, canManage } from "@/lib/landlord";
 
 export async function GET(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "tenant", id))) {
+    return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
+  }
   const tenant = await prisma.tenant.findUnique({
     where: { id },
     include: {
@@ -23,8 +26,11 @@ export async function GET(request, { params }) {
 }
 
 export async function PUT(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "tenant", id))) {
+    return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
+  }
   const body = await request.json();
 
   const data = {};
@@ -45,8 +51,11 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "tenant", id))) {
+    return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
+  }
   await prisma.tenant.delete({ where: { id } });
   return NextResponse.json({ success: true });
 }

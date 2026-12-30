@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { requireLandlord } from "@/lib/landlord";
+import { requireLandlord, canManage } from "@/lib/landlord";
 
 export async function POST(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "ticket", id))) {
+    return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+  }
   const body = await request.json();
   const { message, from } = body;
 

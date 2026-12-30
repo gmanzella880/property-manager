@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { requireLandlord } from "@/lib/landlord";
+import { requireLandlord, canManage } from "@/lib/landlord";
 import twilioClient from "@/lib/twilio";
 
 export async function GET(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "ticket", id))) {
+    return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+  }
   const ticket = await prisma.ticket.findUnique({
     where: { id },
     include: {
@@ -24,9 +27,16 @@ export async function GET(request, { params }) {
 }
 
 export async function PUT(request, { params }) {
-  await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
+  const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
+  if (!(await canManage(landlord, "ticket", id))) {
+    return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+  }
   const body = await request.json();
+
+  if (body.vendorId && !(await canManage(landlord, "vendor", body.vendorId))) {
+    return NextResponse.json({ error: "Vendor not found" }, { status: 404 });
+  }
 
   const data = {};
   if (body.status) data.status = body.status;
@@ -68,13 +78,9 @@ export async function PUT(request, { params }) {
 export async function DELETE(request, { params }) {
   const landlord = await requireLandlord(); // landlords only (tenants and signed-out users are redirected)
   const { id } = await params;
-
-  // Managers can only delete tickets at their own properties; super admins, any
-  const ticket = await prisma.ticket.findFirst({
-    where: landlord.role === "super_admin" ? { id } : { id, unit: { property: { landlordId: landlord.id } } },
-    select: { id: true },
-  });
-  if (!ticket) return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+  if (!(await canManage(landlord, "ticket", id))) {
+    return NextResponse.json({ error: "Ticket not found" }, { status: 404 });
+  }
 
   // Updates go first because the database refuses to delete a ticket that still has
   // any. Attached documents are kept and just stop pointing at the ticket.

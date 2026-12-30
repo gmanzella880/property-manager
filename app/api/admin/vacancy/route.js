@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { requireLandlord } from "@/lib/landlord";
+import { requireLandlord, canManage } from "@/lib/landlord";
 
 export async function GET() {
   const admin = await requireLandlord();
@@ -33,6 +33,10 @@ export async function POST(request) {
 
   if (!unitId) {
     return NextResponse.json({ error: "unitId is required" }, { status: 400 });
+  }
+
+  if (unitId && !(await canManage(admin, "unit", unitId))) {
+    return NextResponse.json({ error: "Unit not found" }, { status: 404 });
   }
 
   const vacancy = await prisma.vacancy.create({

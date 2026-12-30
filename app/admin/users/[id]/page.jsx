@@ -19,6 +19,8 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
+  const landlord = await requireLandlord();
+  if (landlord.role !== "super_admin") return { title: "User — PropertyBase" };
   const { id } = await params;
   const user = await prisma.landlord.findUnique({ where: { id } });
   return { title: `${user?.name || "User"} — PropertyBase` };

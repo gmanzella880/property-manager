@@ -5,13 +5,14 @@ import { ArrowLeft } from "lucide-react";
 import TenantProfile from "./tenant-profile";
 import RentPanel from "./rent-panel";
 import { monthStatus, rentRecord, periodOf } from "@/lib/rent";
-import { requireLandlord, unitWhere, getSelectedPropertyId } from "@/lib/landlord";
+import { requireLandlord, unitWhere, getSelectedPropertyId, managedWhere } from "@/lib/landlord";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  const tenant = await prisma.tenant.findUnique({ where: { id }, select: { name: true } });
+  const landlord = await requireLandlord();
+  const tenant = await prisma.tenant.findFirst({ where: { id, ...managedWhere(landlord, "tenant") }, select: { name: true } });
   return { title: tenant ? `${tenant.name} — PropertyBase` : "Tenant Not Found" };
 }
 
