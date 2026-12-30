@@ -11,7 +11,7 @@
 
 services:
   web:
-    image: ghcr.io/gmanzella880/property-manager:71dfbd7be43b3731b1e1ba9aaf9bde7c7a094c31
+    image: ghcr.io/gmanzella880/property-manager:cd0fc01ce73dd6ce1315cb7a79e6a2ccd3d250e3
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-3000}:3000"
